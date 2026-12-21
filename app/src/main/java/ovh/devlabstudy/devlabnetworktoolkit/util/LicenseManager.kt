@@ -15,11 +15,12 @@ import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 
-class LicenseManager(private val context: Context) {
+internal interface LicenseStateStore {
+    fun isPremium(): Boolean
+    fun setPremium(isPremium: Boolean, key: String?)
+}
 
-    private val supabaseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
-    private val supabaseAnonKey = BuildConfig.SUPABASE_ANON_KEY
-
+private class AndroidLicenseStateStore(context: Context) : LicenseStateStore {
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
         .build()
@@ -35,21 +36,14 @@ class LicenseManager(private val context: Context) {
     // Standardowe SharedPreferences dla kompatybilności z modułami
     private val defaultPrefs = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
 
-    private val _isPremiumFlow = MutableStateFlow(isPremium())
-    val isPremiumFlow: StateFlow<Boolean> = _isPremiumFlow.asStateFlow()
-
-    fun getDeviceId(): String {
-        return Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown_device"
-    }
-
-    fun isPremium(): Boolean {
+    override fun isPremium(): Boolean {
         // Sprawdzamy czy w którymkolwiek miejscu jest true
         return securePrefs.getBoolean("KEY_IS_PREMIUM", false) ||
                 defaultPrefs.getBoolean("is_premium_unlocked", false) ||
                 defaultPrefs.getBoolean("is_pro", false)
     }
 
-    private fun setPremiumState(isPremium: Boolean, key: String?) {
+    override fun setPremium(isPremium: Boolean, key: String?) {
         // 1. Zapis w szyfrowanych prefs
         securePrefs.edit()
             .putBoolean("KEY_IS_PREMIUM", isPremium)
@@ -63,7 +57,36 @@ class LicenseManager(private val context: Context) {
             .putBoolean("is_lan_pro", isPremium)
             .putBoolean("is_port_pro", isPremium)
             .apply()
+    }
+}
 
+class LicenseManager internal constructor(
+    supabaseUrl: String,
+    private val supabaseAnonKey: String,
+    private val stateStore: LicenseStateStore,
+    private val deviceIdProvider: () -> String
+) {
+    constructor(context: Context) : this(
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseAnonKey = BuildConfig.SUPABASE_ANON_KEY,
+        stateStore = AndroidLicenseStateStore(context),
+        deviceIdProvider = {
+            Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+                ?: "unknown_device"
+        }
+    )
+
+    private val supabaseUrl = supabaseUrl.trimEnd('/')
+
+    private val _isPremiumFlow = MutableStateFlow(isPremium())
+    val isPremiumFlow: StateFlow<Boolean> = _isPremiumFlow.asStateFlow()
+
+    fun getDeviceId(): String = deviceIdProvider()
+
+    fun isPremium(): Boolean = stateStore.isPremium()
+
+    private fun setPremiumState(isPremium: Boolean, key: String?) {
+        stateStore.setPremium(isPremium, key)
         // 3. Odświeżenie StateFlow dla UI
         _isPremiumFlow.value = isPremium
     }
