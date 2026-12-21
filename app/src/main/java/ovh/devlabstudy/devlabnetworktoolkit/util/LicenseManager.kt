@@ -94,6 +94,12 @@ class LicenseManager internal constructor(
     suspend fun activateKey(licenseKey: String): Result<String> {
         return withContext(Dispatchers.IO) {
             try {
+                if (licenseKey.isBlank()) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException("Wpisz kod licencyjny.")
+                    )
+                }
+
                 if (supabaseAnonKey.isBlank()) {
                     return@withContext Result.failure(
                         Exception("Brak klucza Supabase. Ustaw supabaseAnonKey w local.properties.")

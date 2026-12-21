@@ -96,6 +96,16 @@ class LicenseManagerTest {
         assertFalse(stateStore.isPremium())
     }
 
+    @Test
+    fun activateKeyWithBlankCodeReturnsValidationErrorWithoutRequest() = runBlocking {
+        val result = createManager().activateKey("   ")
+
+        assertTrue(result.isFailure)
+        assertEquals("Wpisz kod licencyjny.", result.exceptionOrNull()?.message)
+        assertEquals(0, server.requestCount)
+        assertFalse(stateStore.isPremium())
+    }
+
     private fun createManager(): LicenseManager =
         LicenseManager(
             supabaseUrl = server.url("/").toString().trimEnd('/'),

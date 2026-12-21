@@ -115,6 +115,7 @@ fun LicenseActivationCard(licenseManager: LicenseManager) {
                     onValueChange = { keyInput = it.uppercase() },
                     label = { Text("Wpisz kod (np. DEVLAB-XXXX-YYYY)") },
                     singleLine = true,
+                    enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -140,7 +141,7 @@ fun LicenseActivationCard(licenseManager: LicenseManager) {
                             }
                         }
                     },
-                    enabled = !isLoading,
+                    enabled = !isLoading && keyInput.isNotBlank(),
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text(if (isLoading) "Weryfikacja..." else "Aktywuj")
