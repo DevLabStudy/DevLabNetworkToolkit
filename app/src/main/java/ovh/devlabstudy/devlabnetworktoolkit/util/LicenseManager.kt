@@ -112,7 +112,11 @@ class LicenseManager internal constructor(
                     .replace("—", "-")
                     .replace("‐", "-")
 
-                val connection = URL("$supabaseUrl/functions/v1/activate-license")
+                val baseUrl = supabaseUrl.trim().trimEnd('/')
+if (!baseUrl.startsWith("https://") && !baseUrl.startsWith("http://")) {
+    throw IllegalStateException("Brak poprawnego adresu Supabase URL (wymagany protokół https://).")
+}
+val connection = URL("$baseUrl/functions/v1/activate-license")
                     .openConnection() as HttpURLConnection
                 connection.requestMethod = "POST"
                 connection.doOutput = true
