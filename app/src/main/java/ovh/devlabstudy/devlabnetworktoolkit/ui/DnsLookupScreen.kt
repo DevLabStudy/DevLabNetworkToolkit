@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,6 +20,8 @@ fun DnsLookupScreen() {
     var dnsResults by remember { mutableStateOf(listOf<String>()) }
     var isLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val (recentTargets, rememberTarget) = rememberRecentTargets("dns_targets")
 
     Column(
         modifier = Modifier
@@ -36,6 +40,8 @@ fun DnsLookupScreen() {
             modifier = Modifier.fillMaxWidth()
         )
 
+        RecentTargetChips(recentTargets, onSelect = { domain = it })
+
         Spacer(modifier = Modifier.height(12.dp))
 
         Button(
@@ -43,6 +49,8 @@ fun DnsLookupScreen() {
                 if (domain.isNotBlank()) {
                     isLoading = true
                     dnsResults = emptyList()
+                    rememberTarget(domain)
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     coroutineScope.launch {
                         dnsResults = performDnsLookup(domain)
                         isLoading = false
@@ -55,16 +63,32 @@ fun DnsLookupScreen() {
             Text(if (isLoading) "Odpytywanie DNS..." else "Sprawdź DNS")
         }
 
+        if (isLoading) {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticLoadingIndicator("Wyszukiwanie rekordów DNS…")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        ResultActions(
+            report = "DNS lookup: $domain\n${dnsResults.joinToString("\n")}",
+            enabled = dnsResults.isNotEmpty()
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = MaterialTheme.shapes.medium
         ) {
-            LazyColumn(modifier = Modifier.padding(12.dp)) {
+            LazyColumn(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 items(dnsResults) { res ->
-                    Text(res, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 4.dp))
+                    DiagnosticResultRow(res)
                 }
             }
         }
@@ -83,7 +107,7 @@ suspend fun performDnsLookup(domain: String): List<String> = withContext(Dispatc
         results.add("\nCanonical Host Name:")
         results.add(addresses.firstOrNull()?.canonicalHostName ?: "Brak")
     } catch (e: Exception) {
-        results.add("🔴 Nie znaleziono Rekordów DNS dla $domain ($e)")
+        results.add(networkErrorMessage(e, "wyszukiwanie DNS dla $domain"))
     }
     results
 }

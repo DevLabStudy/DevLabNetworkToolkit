@@ -15,7 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import ovh.devlabstudy.devlabnetworktoolkit.billing.BillingManager
@@ -56,6 +58,7 @@ fun LanScannerScreen() {
     val context = LocalContext.current
     val activity = context as? Activity
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val wifiInfo = remember { getWifiSubnetDetails(context) }
 
     // --- INTEGRACJA LICENCJI I PŁATNOŚCI GOOGLE PLAY ---
@@ -113,6 +116,7 @@ fun LanScannerScreen() {
                     isScanning = true
                     devices = emptyList()
                     progress = 0f
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     coroutineScope.launch {
                         devices = scanSubnetTargeted(
                             wifiInfo = wifiInfo,
@@ -152,11 +156,25 @@ fun LanScannerScreen() {
             )
         }
 
+        ResultActions(
+            report = buildString {
+                appendLine("Skan LAN: ${wifiInfo.networkPrefix}")
+                appendLine("Znalezione urządzenia: ${devices.size}")
+                devices.forEach { device ->
+                    appendLine("${device.ip} | ${device.hostname} | ${device.vendor} | ${device.responseTimeMs} ms")
+                }
+            },
+            enabled = devices.isNotEmpty()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
         Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
         ) {
             items(devices) { device ->
                 Card(
@@ -182,6 +200,14 @@ fun LanScannerScreen() {
                             }
                             Text("${device.hostname} • ${device.vendor}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.CheckCircle,
+                            contentDescription = "Urządzenie dostępne",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
+                                .size(20.dp)
+                        )
                         Text("${device.responseTimeMs} ms", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                 }

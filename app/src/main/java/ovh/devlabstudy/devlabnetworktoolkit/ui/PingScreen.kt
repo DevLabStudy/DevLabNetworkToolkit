@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,6 +23,8 @@ fun PingScreen() {
     var pingLogs by remember { mutableStateOf(listOf<String>()) }
     var isRunning by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val (recentTargets, rememberTarget) = rememberRecentTargets("ping_targets")
 
     Column(
         modifier = Modifier
@@ -38,6 +42,8 @@ fun PingScreen() {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
+        RecentTargetChips(recentTargets, onSelect = { targetHost = it })
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -62,6 +68,8 @@ fun PingScreen() {
                 if (!isRunning && targetHost.isNotBlank()) {
                     isRunning = true
                     pingLogs = emptyList()
+                    rememberTarget(targetHost)
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     coroutineScope.launch {
                         runRealPing(targetHost, packetCount) { log ->
                             pingLogs = pingLogs + log
@@ -76,16 +84,29 @@ fun PingScreen() {
             Text(if (isRunning) "Wysyłanie..." else "Uruchom Ping ($packetCount x)")
         }
 
+        if (isRunning) {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticLoadingIndicator("Wysyłanie pakietów…")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        ResultActions(
+            report = "Ping: $targetHost ($packetCount pakietów)\n${pingLogs.joinToString("\n")}",
+            enabled = pingLogs.isNotEmpty()
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = MaterialTheme.shapes.medium
         ) {
             LazyColumn(modifier = Modifier.padding(12.dp)) {
                 items(pingLogs) { log ->
-                    Text(log, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp))
+                    DiagnosticResultRow(log, modifier = Modifier.padding(vertical = 3.dp))
                 }
             }
         }
@@ -132,6 +153,6 @@ suspend fun runRealPing(host: String, count: Int, onLog: (String) -> Unit) = wit
         }
 
     } catch (e: Exception) {
-        withContext(Dispatchers.Main) { onLog("Błąd: ${e.message}") }
+        withContext(Dispatchers.Main) { onLog("❌ ${networkErrorMessage(e, "ping")}")}
     }
 }

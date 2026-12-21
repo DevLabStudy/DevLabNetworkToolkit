@@ -7,6 +7,11 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -32,6 +37,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -414,20 +421,26 @@ fun MainAppScreen() {
                     .padding(topBarPadding)
                     .padding(innerPadding)
             ) {
-                when (activeTool) {
-                    AppTool.PING -> PingScreen()
-                    AppTool.INFO -> NetworkInfoScreen()
-                    AppTool.LAN_SCANNER -> LanScannerScreen()
-                    AppTool.PORT_SCANNER -> PortScannerScreen()
-                    AppTool.SUBNET_CALC -> SubnetCalculatorScreen()
-                    AppTool.CONVERTER -> ConverterScreen()
-                    AppTool.TRACEROUTE -> TracerouteScreen()
-                    AppTool.DNS_LOOKUP -> DnsLookupScreen()
-                    AppTool.WOL -> WolScreen()
-                    AppTool.SPEEDTEST -> SpeedtestScreen()
-                    AppTool.PASSWORD_TOOL -> PasswordAndHashScreen()
-                    AppTool.HTTP_INSPECTOR -> HttpInspectorScreen()
-                    AppTool.PUBLIC_IP -> PublicIpScreen()
+                AnimatedContent(
+                    targetState = activeTool,
+                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+                    label = "tool_screen_transition"
+                ) { tool ->
+                    when (tool) {
+                        AppTool.PING -> PingScreen()
+                        AppTool.INFO -> NetworkInfoScreen()
+                        AppTool.LAN_SCANNER -> LanScannerScreen()
+                        AppTool.PORT_SCANNER -> PortScannerScreen()
+                        AppTool.SUBNET_CALC -> SubnetCalculatorScreen()
+                        AppTool.CONVERTER -> ConverterScreen()
+                        AppTool.TRACEROUTE -> TracerouteScreen()
+                        AppTool.DNS_LOOKUP -> DnsLookupScreen()
+                        AppTool.WOL -> WolScreen()
+                        AppTool.SPEEDTEST -> SpeedtestScreen()
+                        AppTool.PASSWORD_TOOL -> PasswordAndHashScreen()
+                        AppTool.HTTP_INSPECTOR -> HttpInspectorScreen()
+                        AppTool.PUBLIC_IP -> PublicIpScreen()
+                    }
                 }
             }
         }
@@ -644,6 +657,7 @@ fun ProPaywallDialog(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var selectedPlan by remember { mutableStateOf(ProPlan.LIFETIME) }
 
     var keyInput by remember { mutableStateOf("") }
@@ -890,6 +904,7 @@ fun ProPaywallDialog(
                                         result.fold(
                                             onSuccess = { msg ->
                                                 keyStatusMessage = msg
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                                 onDismiss()
                                             },
                                             onFailure = { err ->

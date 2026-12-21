@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,6 +23,8 @@ fun TracerouteScreen() {
     var isTracing by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val haptic = LocalHapticFeedback.current
+    val (recentTargets, rememberTarget) = rememberRecentTargets("traceroute_targets")
 
     // Automatyczne przewijanie na dół przy nowym logu
     LaunchedEffect(traceLogs.size) {
@@ -44,6 +48,8 @@ fun TracerouteScreen() {
             modifier = Modifier.fillMaxWidth()
         )
 
+        RecentTargetChips(recentTargets, onSelect = { targetHost = it })
+
         Spacer(modifier = Modifier.height(12.dp))
 
         Button(
@@ -51,6 +57,8 @@ fun TracerouteScreen() {
                 if (!isTracing && targetHost.isNotBlank()) {
                     isTracing = true
                     traceLogs = emptyList()
+                    rememberTarget(targetHost)
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     coroutineScope.launch {
                         runNativeTraceroute(targetHost.trim()) { log -> traceLogs = traceLogs + log }
                         isTracing = false
@@ -63,20 +71,33 @@ fun TracerouteScreen() {
             Text(if (isTracing) "Analiza trasy w toku..." else "Rozpocznij Traceroute")
         }
 
+        if (isTracing) {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticLoadingIndicator("Badanie kolejnych węzłów…")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        ResultActions(
+            report = "Traceroute: $targetHost\n${traceLogs.joinToString("\n")}",
+            enabled = traceLogs.isNotEmpty()
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = MaterialTheme.shapes.medium
         ) {
-            LazyColumn(state = listState, modifier = Modifier.padding(12.dp)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 items(traceLogs) { log ->
-                    Text(
-                        log,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    )
+                    DiagnosticResultRow(log)
                 }
             }
         }
@@ -160,6 +181,6 @@ suspend fun runNativeTraceroute(host: String, onLog: (String) -> Unit) = withCon
             }
         }
     } catch (e: Exception) {
-        log("Błąd inicjalizacji: ${e.message}")
+        log("❌ ${networkErrorMessage(e, "traceroute")}")
     }
 }

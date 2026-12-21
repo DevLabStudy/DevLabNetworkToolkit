@@ -27,6 +27,7 @@ Projekt powstał w ramach **DevLabStudy** jako autorski projekt edukacyjny i hob
 |---|---|
 | 🔍 **Skaner LAN** | Wykrywa urządzenia w podsieci, pokazuje IP, nazwę hosta (NetBIOS / DNS), typ urządzenia i czas odpowiedzi |
 | 🛰️ **Traceroute** | Śledzi trasę pakietów do domeny lub adresu IP, hop po hopie |
+| 📋 **Raporty i historia** | Kopiuj lub udostępniaj wyniki diagnostyki; ostatnie hosty są zapamiętywane lokalnie dla narzędzi sieciowych |
 | [🔧 Kolejne narzędzie] | [Krótki opis] |
 | [🔧 Kolejne narzędzie] | [Krótki opis] |
 

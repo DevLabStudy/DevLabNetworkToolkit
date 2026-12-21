@@ -1,10 +1,14 @@
 package ovh.devlabstudy.devlabnetworktoolkit.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -45,11 +49,14 @@ fun SpeedtestScreen() {
     var packetLoss by remember { mutableStateOf("-") }
     var downloadSpeed by remember { mutableStateOf("-") }
     var uploadSpeed by remember { mutableStateOf("-") }
+    var networkError by remember { mutableStateOf<String?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -108,20 +115,31 @@ fun SpeedtestScreen() {
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        if (isTesting) {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticLoadingIndicator("Pomiar pobierania, wysyłania i opóźnień…")
+        }
+
         Button(
             onClick = {
                 if (!isTesting) {
                     isTesting = true
+                    networkError = null
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     downloadSpeed = "Mierzenie..."
                     uploadSpeed = "Oczekiwanie..."
                     coroutineScope.launch {
-                        runFullSpeedTest { avg, jit, spike, loss, dl, ul ->
-                            avgPing = avg
-                            jitter = jit
-                            maxSpike = spike
-                            packetLoss = loss
-                            downloadSpeed = dl
-                            uploadSpeed = ul
+                        try {
+                            runFullSpeedTest { avg, jit, spike, loss, dl, ul ->
+                                avgPing = avg
+                                jitter = jit
+                                maxSpike = spike
+                                packetLoss = loss
+                                downloadSpeed = dl
+                                uploadSpeed = ul
+                            }
+                        } catch (error: Exception) {
+                            networkError = networkErrorMessage(error, "test łącza")
                         }
                         isTesting = false
                     }
@@ -131,6 +149,26 @@ fun SpeedtestScreen() {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (isTesting) "Trwa test łączności..." else "Uruchom Pełny Speedtest")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        val report = """
+            DevLab Network Toolkit — test łącza
+            Średni ping: $avgPing
+            Jitter: $jitter
+            Maksymalny skok: $maxSpike
+            Utrata pakietów: $packetLoss
+            Pobieranie: $downloadSpeed
+            Wysyłanie: $uploadSpeed
+            ${networkError.orEmpty()}
+        """.trimIndent()
+        ResultActions(
+            report = report,
+            enabled = networkError != null || avgPing != "-" || downloadSpeed != "-" || uploadSpeed != "-"
+        )
+        networkError?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticResultRow(it)
         }
     }
 }

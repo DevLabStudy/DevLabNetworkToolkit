@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,6 +28,8 @@ fun HttpInspectorScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val (recentTargets, rememberTarget) = rememberRecentTargets("http_targets")
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("HTTP Inspector", style = MaterialTheme.typography.headlineMedium)
@@ -41,16 +45,19 @@ fun HttpInspectorScreen() {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        RecentTargetChips(recentTargets, onSelect = { address = it })
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = {
                 isLoading = true
                 result = null
                 error = null
+                rememberTarget(address)
+                haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                 scope.launch {
                     runCatching { inspectHttp(address) }
                         .onSuccess { result = it }
-                        .onFailure { error = it.message ?: "Nie udało się połączyć." }
+                        .onFailure { error = networkErrorMessage(it, "sprawdzanie adresu HTTP") }
                     isLoading = false
                 }
             },
@@ -60,15 +67,27 @@ fun HttpInspectorScreen() {
             Text(if (isLoading) "Sprawdzanie..." else "Sprawdź adres")
         }
         Spacer(Modifier.height(16.dp))
+        if (isLoading) {
+            DiagnosticLoadingIndicator("Oczekiwanie na odpowiedź serwera…")
+            Spacer(Modifier.height(12.dp))
+        }
         error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            DiagnosticResultRow(it)
         }
         result?.let { inspection ->
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text(inspection.status, style = MaterialTheme.typography.titleMedium) }
-                item { Text(inspection.elapsed) }
+            ResultActions(
+                report = "HTTP Inspector: $address\n${inspection.status}\n${inspection.elapsed}\nNagłówki:\n${inspection.headers.joinToString("\n")}",
+                enabled = true
+            )
+            Spacer(Modifier.height(12.dp))
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item { DiagnosticResultRow(inspection.status) }
+                item { DiagnosticResultRow(inspection.elapsed) }
                 item { Text("Nagłówki", style = MaterialTheme.typography.titleMedium) }
-                items(inspection.headers) { header -> Text(header, style = MaterialTheme.typography.bodySmall) }
+                items(inspection.headers) { header -> DiagnosticResultRow(header) }
             }
         }
     }
@@ -108,6 +127,7 @@ fun PublicIpScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Publiczne IP", style = MaterialTheme.typography.headlineMedium)
@@ -120,10 +140,12 @@ fun PublicIpScreen() {
             onClick = {
                 isLoading = true
                 error = null
+                publicIp = null
+                haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                 scope.launch {
                     runCatching { fetchPublicIp() }
                         .onSuccess { publicIp = it }
-                        .onFailure { error = it.message ?: "Nie udało się pobrać adresu IP." }
+                        .onFailure { error = networkErrorMessage(it, "pobieranie publicznego adresu IP") }
                     isLoading = false
                 }
             },
@@ -133,13 +155,28 @@ fun PublicIpScreen() {
             Text(if (isLoading) "Pobieranie..." else "Sprawdź moje IP")
         }
         Spacer(Modifier.height(20.dp))
-        publicIp?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (isLoading) DiagnosticLoadingIndicator("Pobieranie publicznego adresu IP…")
+        publicIp?.let {
+            DiagnosticResultRow("✅ Publiczne IP: $it")
+            Spacer(Modifier.height(12.dp))
+            ResultActions("Publiczne IP: $it", enabled = true)
+        }
+        error?.let { DiagnosticResultRow(it) }
     }
 }
 
 private suspend fun fetchPublicIp(): String = withContext(Dispatchers.IO) {
-    URL("https://api.ipify.org").openStream().bufferedReader().use { reader ->
-        reader.readText().trim().ifBlank { error("Pusta odpowiedź serwera.") }
+    val connection = URL("https://api.ipify.org").openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 8000
+        connection.readTimeout = 8000
+        if (connection.responseCode !in 200..299) {
+            throw HttpStatusException(connection.responseCode)
+        }
+        connection.inputStream.bufferedReader().use { reader ->
+            reader.readText().trim().ifBlank { error("Pusta odpowiedź serwera.") }
+        }
+    } finally {
+        connection.disconnect()
     }
 }

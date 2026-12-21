@@ -8,7 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +20,7 @@ import ovh.devlabstudy.devlabnetworktoolkit.billing.BillingManager
 import ovh.devlabstudy.devlabnetworktoolkit.util.LicenseManager
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -58,6 +61,8 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
     var isScanning by remember { mutableStateOf(false) }
     var scanJob by remember { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val (recentTargets, rememberTarget) = rememberRecentTargets("port_scanner_targets")
 
     val commonTcpPorts = listOf(
         21 to "FTP", 22 to "SSH", 23 to "Telnet", 25 to "SMTP",
@@ -89,6 +94,8 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
+        RecentTargetChips(recentTargets, onSelect = { targetHost = it })
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -134,13 +141,20 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
 
                     isScanning = true
                     scanResults = emptyList()
+                    rememberTarget(targetHost)
+                    haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
                     scanJob = coroutineScope.launch {
-                        if (scanProtocol == 0) {
-                            scanTcpPorts(targetHost, commonTcpPorts) { scanResults = scanResults + it }
-                        } else {
-                            scanUdpPorts(targetHost, commonUdpPorts) { scanResults = scanResults + it }
+                        try {
+                            if (scanProtocol == 0) {
+                                scanTcpPorts(targetHost, commonTcpPorts) { scanResults = scanResults + it }
+                            } else {
+                                scanUdpPorts(targetHost, commonUdpPorts) { scanResults = scanResults + it }
+                            }
+                        } catch (error: IOException) {
+                            scanResults = scanResults + networkErrorMessage(error, "skanowanie portów")
+                        } finally {
+                            isScanning = false
                         }
-                        isScanning = false
                     }
                 }
             },
@@ -151,6 +165,11 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
             Text(if (isScanning) "Anuluj skanowanie" else "Skanuj ${if (scanProtocol == 0) "TCP" else "UDP"}")
         }
 
+        if (isScanning) {
+            Spacer(modifier = Modifier.height(8.dp))
+            DiagnosticLoadingIndicator("Skanowanie portów…")
+        }
+
         if (!hasUdpAccess) {
             Spacer(modifier = Modifier.height(4.dp))
             TextButton(onClick = { showPaywallDialog = true }) {
@@ -159,6 +178,11 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        ResultActions(
+            report = "Skaner portów: $targetHost (${if (scanProtocol == 0) "TCP" else "UDP"})\n${scanResults.joinToString("\n")}",
+            enabled = scanResults.isNotEmpty()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
 
         Surface(
             modifier = Modifier
@@ -167,13 +191,12 @@ fun PortScannerScreen(billingManager: BillingManager? = null) {
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = MaterialTheme.shapes.medium
         ) {
-            LazyColumn(modifier = Modifier.padding(8.dp)) {
+            LazyColumn(
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 items(scanResults) { result ->
-                    Text(
-                        text = result,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 2.dp)
-                    )
+                    DiagnosticResultRow(result)
                 }
             }
         }
