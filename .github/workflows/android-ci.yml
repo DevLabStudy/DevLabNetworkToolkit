@@ -21,10 +21,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK platform
-        run: yes | sdkmanager "platforms;android-36"
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36"
 
       - name: Run unit tests
         run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
