@@ -6,7 +6,7 @@
 
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![License](https://img.shields.io/badge/license-Proprietary-lightgrey)
 ![Release](https://img.shields.io/github/v/release/DevLabStudy/DevLabNetworkToolkit)
 
 [Pobierz APK](https://www.devlabstudy.ovh/phone/) • [Strona projektu](https://www.devlabstudy.ovh/) • [Zgłoś błąd](../../issues)
