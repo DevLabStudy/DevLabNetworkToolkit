@@ -1,0 +1,28 @@
+name: Feature Request
+description: Suggest a new network tool or improvement for DevLab Network Toolkit
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea for a new diagnostic tool or improvement? Share it below!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What networking or sysadmin task are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the feature, UI, or protocol behavior you'd like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered (optional)
+      description: Any alternative approaches or tools you've considered.

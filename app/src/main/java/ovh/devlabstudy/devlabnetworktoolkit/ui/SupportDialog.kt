@@ -1,18 +1,25 @@
 package ovh.devlabstudy.devlabnetworktoolkit.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import ovh.devlabstudy.devlabnetworktoolkit.BuildConfig
 
 @Composable
 fun SupportDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -38,13 +45,65 @@ fun SupportDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text("DevLab Network Toolkit v1.1.1", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "DevLab Network Toolkit v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.titleSmall
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Wszechstronny pakiet narzędzi diagnostycznych i analitycznych zaprojektowany z myślą o administratorach sieci, studentach IT oraz entuzjastach home-labów. Aplikacja umożliwia natychmiastowe analizowanie lokalnych podsieci, obliczenia CIDR/VLSM, skanowanie portów oraz zarządzanie urządzeniami w sieci LAN.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+
+                // Strona projektu i GitHub
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { uriHandler.openUri("https://www.devlabstudy.ovh/") }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Language,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "https://www.devlabstudy.ovh/",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    uriHandler.openUri("https://github.com/DevLabStudy/DevLabNetworkToolkit")
+                                }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Code,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "github.com/DevLabStudy/DevLabNetworkToolkit",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 

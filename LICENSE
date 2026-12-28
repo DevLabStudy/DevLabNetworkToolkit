@@ -1,33 +1,21 @@
-DEVLABSTUDY STRICT SOURCE-AVAILABLE LICENSE (DSAL-STRICT-1.0)
-Copyright (c) 2026 Tobiasz Kajzer (DevLabStudy)
-All rights reserved.
+MIT License
 
-Zasady korzystania z oprogramowania, kodu źródłowego oraz narzędzi wchodzących 
-w skład niniejszego projektu (zwanego dalej "Oprogramowaniem").
+Copyright (c) 2026 Tobiasz Kajzer / DevLabStudy
 
-1. UDZIELENIE LICENCJI (DOZWOLONY UŻYTEK)
-Niniejsza licencja ma charakter restrykcyjny. Użytkownik otrzymuje wyłączne prawo do:
-- Przeglądania, analizowania i studiowania kodu źródłowego w celach edukacyjnych, 
-  badawczych oraz audytu bezpieczeństwa.
-- Uruchamiania, testowania i korzystania z Oprogramowania do celów osobistych, 
-  niekomercyjnych.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-2. OGRANICZENIA I ZAKAZY
-Bez uprzedniej, pisemnej zgody Autora (Tobiasz Kajzer / DevLabStudy) ZABRANIA SIĘ:
-- Wykorzystywania Oprogramowania, jego części lub dzieł pochodnych w jakiejkolwiek 
-  działalności komercyjnej, zarobkowej, firmowej lub biznesowej.
-- Oferowania Oprogramowania lub jego modyfikacji jako usługi komercyjnej, 
-  zarządzanej w chmurze (SaaS, PaaS, API hosting komercyjny).
-- Modyfikowania, adaptowania lub tworzenia dzieł pochodnych opartych na kodzie 
-  Oprogramowania w celu ich dalszej dystrybucji lub sprzedaży.
-- Redystrybucji, sublicencjonowania lub kopiowania kodu źródłowego (w całości 
-  lub w części) w innych projektach publicznych lub prywatnych.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-3. BRAK GWARANCJI
-Oprogramowanie jest dostarczane w stanie takim, w jakim jest ("AS IS"), 
-bez jakiejkolwiek gwarancji, wyrażonej lub dorozumianej. Autor nie ponosi 
-odpowiedzialności za jakiekolwiek szkody powstałe w wyniku korzystania z Oprogramowania.
-
-4. WŁASNOŚĆ INTELEKTUALNA
-Wszelkie prawa autorskie, znaki towarowe oraz prawa do marki DevLabStudy 
-pozostają wyłączną własnością Autora.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
